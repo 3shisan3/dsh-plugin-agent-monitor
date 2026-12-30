@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "子智能体监控 · Agent Monitor",
+    "description": "在原生子智能体列表标出执行后端，查看可用的模型和进度信息。"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Agent Monitor",
+    "description": "Identify the backend on subagent rows and inspect available model and progress information."
+  }
+}
