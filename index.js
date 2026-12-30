@@ -19,7 +19,8 @@ function route(tool, args) {
   }
   const backend = args?.runtime ?? (tool === 'subagent_oar' ? null : tool)
   const cli = known.get(backend) ?? 'unknown'
-  const route = { cli }
+  const legacyAck = known.has(tool) || ['subagent', 'subagent_fork', 'subagent_oar'].includes(tool)
+  const route = { cli, legacyAck }
   if (cli === 'unknown' && identifier(backend) && !['subagent', 'subagent_fork'].includes(backend)) {
     route.name = backend
   }
@@ -51,7 +52,8 @@ function catalog(state, data, time) {
 function activate(state, info, meta, content) {
   // Some bridges only render the standard acknowledgement. Never search prose.
   const name = meta?.kind === 'activation' ? meta.name
-    : meta == null && content?.length === 1 && content[0]?.type === 'text'
+    : meta == null && info.legacyAck && Array.isArray(content) && content.length === 1
+      && content[0]?.type === 'text' && typeof content[0].text === 'string'
       ? /^started subagent ([a-z][a-z0-9-]{0,31})$/.exec(content[0].text)?.[1] : null
   if (!sibling(name) || !Object.hasOwn(state.children, name)) return state
   const child = state.children[name]

@@ -94,6 +94,14 @@ test('missing or mismatched receipts, failures and historical notices stay unkno
   assert.throws(() => unit.wire.viewSchema.parse({ owner: 'a', rows: { b: { cli: 'agy', status: 'done', prompt: 'x' } } }))
 })
 
+test('only delegation tools may use the exact legacy rendered receipt', () => {
+  const result = name => event('tool/ptc-dispatch', { name, arguments: { runtime: 'antigravity' },
+    content: [{ type: 'text', text: 'started subagent one' }], isError: false }, 1)
+  const s = fold(init(), catalog(0, 'a', 'one'))
+  assert.equal(fold(s, result('read')), s)
+  assert.equal(view(fold(s, result('subagent_oar'))).rows.a.cli, 'agy')
+})
+
 test('structured billing distinguishes ACP variants without disclosing usage', () => {
   const notice = settled('a', 'refusal')
   notice.source.platformBilling = { provider: 'codebuddy_intl', credits: 12 }
