@@ -1,7 +1,7 @@
 {
   "name": "@3shisan3/dsh-plugin-agent-monitor",
   "version": "0.1.0",
-  "description": "Read-only backend labels and execution details for subagent rows in DeepSeek Harness.",
+  "description": "Read-only subagent execution details and an optional current-session delegation tree.",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -25,7 +25,7 @@
     "cordis.patch.yml"
   ],
   "scripts": {
-    "test": "node --test host.test.mjs client.test.mjs"
+    "test": "node --test host.test.mjs client.test.mjs tree.test.mjs"
   },
   "dsh": {
     "bundle": {
