@@ -9,6 +9,7 @@
         codebuddy_intl: ['CodeBuddy 国际', 'CodeBuddy 国际版'],
         codebuddy: ['CodeBuddy 国内', 'CodeBuddy 国内版'],
         builtin: ['内置', 'DSH 内置智能体'], missing: '未回传',
+        credits: '积分', estimate: 'API 估算', partial: '部分已知',
         details: '执行详情', model: '模型（执行记录）', elapsed: '耗时', status: '状态',
         states: { running: '运行中', done: '已完成', failed: '失败', stopped: '已停止', inactive: '未运行', unknown: '未知' },
       },
@@ -16,6 +17,7 @@
         codebuddy_intl: ['CodeBuddy Intl', 'CodeBuddy International'],
         codebuddy: ['CodeBuddy CN', 'CodeBuddy China'],
         builtin: ['Built-in', 'DSH built-in agent'], missing: 'Not reported',
+        credits: 'Credits', estimate: 'API estimate', partial: 'Partial',
         details: 'Execution details', model: 'Model (execution record)', elapsed: 'Elapsed', status: 'Status',
         states: { running: 'Running', done: 'Done', failed: 'Failed', stopped: 'Stopped', inactive: 'Inactive', unknown: 'Unknown' },
       },
@@ -59,7 +61,7 @@
           const row = rows && Object.hasOwn(rows, child.id) ? rows[child.id] : undefined
           const name = typeof child.name === 'string' && /^[a-z][a-z0-9-]{0,31}$/.test(child.name)
             ? child.name : child.id
-          stack.push({ id: child.id, depth: depth + 1, entry: child, row,
+          stack.push({ id: child.id, parent: id, depth: depth + 1, entry: child, row,
             path: missing ? (path ? path + '/' : '') + name : '' })
         }
       }
@@ -76,10 +78,61 @@
       return found
     }
 
+
+    // Only follow catalog edges. External children report through their immediate
+    // parent, whereas a local child owns its independent session total.
+    function costFor(state, { id, parent, entry, row }) {
+      const external = entry.mode === 'external'
+      const key = external ? parent : id
+      const snapshot = state.projectionsBySession?.[key]
+      const summary = state.byId?.[key]
+      if (blocked(snapshot, summary)) return
+      const view = snapshot?.values?.turnCost ?? summary?.projectionValues?.turnCost
+      const data = external ? view?.children?.[id] : view?.summary
+      const billing = data?.platformBilling
+      const codebuddy = ['codebuddy', 'codebuddy_intl']
+      const decimal = value => typeof value === 'string' && /^(0|[1-9]\d{0,19})(\.\d{1,32})?$/.test(value)
+      const parts = []
+      if (codebuddy.includes(row?.cli) || codebuddy.includes(billing?.provider)) {
+        const compatible = codebuddy.includes(billing?.provider) &&
+          (!codebuddy.includes(row?.cli) || row.cli === billing.provider)
+        const settled = billing?.creditStatus === 'known' && billing.settled === true
+        const partial = billing?.creditStatus === 'partial' && /[1-9]/.test(billing.credits)
+        const value = compatible && decimal(billing.credits) && (settled || partial) ? billing.credits : null
+        parts.push({ kind: 'credits', value, partial: !!value && !settled })
+      }
+      if (!external && data?.groups?.length) {
+        const amounts = data.currencyTotals?.length ? data.currencyTotals : [data]
+        for (const part of amounts) {
+          const value = data.partial ? part?.knownCost : part?.totalCost
+          if (decimal(value) && ['USD', 'CNY'].includes(part.currency)) {
+            parts.push({ kind: 'estimate', value: part.currency + ' ' + value, partial: !!data.partial })
+          }
+        }
+        if (!parts.some(p => p.kind === 'estimate')) parts.push({ kind: 'estimate', value: null })
+      }
+      return parts.length ? parts : undefined
+    }
+
+    function costs(state, sessionId, itemId) {
+      let result
+      walk(state, sessionId, node => {
+        if (node.id !== itemId) return false
+        result = costFor(state, node)
+        return true
+      })
+      return result
+    }
+
+    function costText(parts, text) {
+      return parts?.map(p => [text[p.kind], p.partial && text.partial, p.value ?? text.missing]
+        .filter(Boolean).join(' ')).join(' · ')
+    }
+
     function collect(root, state, statuses) {
       const rows = [], needed = []
       let loading = false
-      const complete = walk(state, root, ({ id, entry, row, path, depth }) => {
+      const complete = walk(state, root, ({ id, parent, entry, row, path, depth }) => {
         const local = entry.mode !== 'external'
         const summary = local && state.byId?.[id]
         const snapshot = local && state.projectionsBySession?.[id]
@@ -93,7 +146,7 @@
         else if (timing?.lastTurnCompleted && !timing.active && timing.lastTurnEndedAt >= (row?.end ?? 0)) status = 'done'
         else if (status === 'running') status = live === false ? 'inactive' : 'unknown'
         const todos = Array.isArray(values?.todos) ? values.todos : []
-        rows.push({ id, path, depth, status, cli: row?.cli ?? (local ? 'builtin' : 'unknown'),
+        rows.push({ id, path, depth, status, costs: costFor(state, { id, parent, entry, row }), cli: row?.cli ?? (local ? 'builtin' : 'unknown'),
           name: row?.name, model: row?.model, start: row?.start ?? entry.createdAt,
           end: status === 'running' ? undefined : row?.end ?? timing?.lastTurnEndedAt,
           total: todos.length, done: todos.filter(item => item?.status === 'completed').length })
@@ -247,6 +300,7 @@
         }, [open, row])
 
         const { label, full, model, status, text } = describe(row ?? {}, ctx.locale.getSnapshot().active)
+        const cost = useSessions(state => open ? costText(costs(state, sessionId, itemId), text) : undefined)
         function escape(event) {
           if (event.key !== 'Escape' || !open || event.nativeEvent.isComposing) return
           event.preventDefault()
@@ -266,7 +320,8 @@
             id, ref: pop, popover: 'auto', style: card, role: 'group', 'aria-label': text.details,
             onKeyDown: escape, onToggle: event => setOpen(event.currentTarget.matches(':popover-open')),
           }, h('strong', null, full), field(text.model, model), field(text.status, status),
-          field(text.elapsed, elapsed(row ?? {}, Date.now()))))
+          field(text.elapsed, elapsed(row ?? {}, Date.now())),
+          cost && h('span', { style: { display: 'block' }, 'data-agent-cost': '' }, cost)))
       }
 
       ctx.slots.inject(slot, () => decorate(ctx.slots, Native => function Actions(props) {
@@ -299,6 +354,7 @@
                 ...(row.total ? { max: row.total, value: row.done } : {}) })),
             h('div', null, t('backend'), ' · ', info.full),
             h('div', null, t('model'), ' · ', info.model),
+            row.costs && h('div', { 'data-agent-cost': '' }, costText(row.costs, info.text)),
             row.total > 0 && h('div', null, t('progress'), ' · ', row.done, '/', row.total))
         }
         function Tree({ sessionId, useSessions, useSessionStatus, t }) {
@@ -333,6 +389,6 @@
       })
     }
 
-    return { inject: ['slots', 'locale'], apply, execution, describe, elapsed, decorate, collect, loadMissing, registerTree }
+    return { inject: ['slots', 'locale'], apply, execution, costs, costText, describe, elapsed, decorate, collect, loadMissing, registerTree }
   },
 })

@@ -1,6 +1,6 @@
 {
   "name": "@3shisan3/dsh-plugin-agent-monitor",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Read-only subagent execution details and an optional current-session delegation tree.",
   "type": "module",
   "license": "MIT",
