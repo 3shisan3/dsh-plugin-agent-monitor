@@ -17,7 +17,7 @@ const child = (id, mode = 'continuable', name = id) => ({id, mode, name, created
 test('one private package, original patch, engine and loader, no old namespace', () => {
   const pkg = json('package.json')
   assert.equal(pkg.name, '@3shisan3/dsh-plugin-agent-monitor')
-  assert.equal(pkg.engines.dsh, '^0.3.0-rc.4')
+  assert.equal(pkg.engines.dsh, '^0.3.0-rc.4 || ^0.4.1-alpha.2')
   assert.equal(pkg.dependencies, undefined)
   assert.equal(mod.id, pkg.name)
   assert.equal(projection.key, 'subagentExecution')

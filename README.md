@@ -16,7 +16,7 @@ See which backend ran a subagent without leaving the current DeepSeek Harness (D
 
 On this branch, choose **Delegation tree** from the right sidebar’s **+** menu. This read-only view follows the active session and its descendants. It does not display prompt or result bodies.
 
-For DSH Web `^0.3.0-rc.4`. Use the pinned `.tgz` from [Releases](https://github.com/3shisan3/dsh-plugin-agent-monitor/releases) or add the extracted package directory in Plugins. Open the session panel in a session with subagents. Compare two different delegation backends and confirm that ordinary navigation still works. Disable the plugin to remove its UI. The repository can be ahead of the published package.
+For DSH Web `^0.3.0-rc.4 || ^0.4.1-alpha.2`. Use the pinned `.tgz` from [Releases](https://github.com/3shisan3/dsh-plugin-agent-monitor/releases) or add the extracted package directory in Plugins. Open the session panel in a session with subagents. Compare two different delegation backends and confirm that ordinary navigation still works. Disable the plugin to remove its UI. The repository can be ahead of the published package.
 
 ## Privacy and limits
 
