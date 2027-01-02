@@ -10,9 +10,13 @@ See which backend ran a subagent without leaving the current DeepSeek Harness (D
 - 例如 agy、CodeBuddy 国际版、CodeBuddy 国内版及 Codex CLI；其他工具按可验证的标识显示。
 - 后端不等于模型。未回传的型号、无法关联的历史任务或未公开的内部执行进度，不会根据提示词猜测。
 
+开发版：在右侧栏的「＋」菜单选择「委派树」，查看当前会话的委派关系、后端和进度。未回传的状态显示为未知。此视图不显示提示或结果正文。
+
 ## Install and verify
 
-For DSH Web `^0.3.0-rc.4`. Use the pinned `.tgz` from [Releases](https://github.com/3shisan3/dsh-plugin-agent-monitor/releases) or add the extracted package directory in Plugins. Open the session panel in a session with subagents. Compare two different delegation backends and confirm that ordinary navigation still works. Disable the plugin to remove its UI. The repository can be ahead of the published package.
+On this branch, choose **Delegation tree** from the right sidebar’s **+** menu. This read-only view follows the active session and its descendants. It does not display prompt or result bodies.
+
+For DSH Web `^0.3.0-rc.4 || ^0.4.1-alpha.2`. Use the pinned `.tgz` from [Releases](https://github.com/3shisan3/dsh-plugin-agent-monitor/releases) or add the extracted package directory in Plugins. Open the session panel in a session with subagents. Compare two different delegation backends and confirm that ordinary navigation still works. Disable the plugin to remove its UI. The repository can be ahead of the published package.
 
 ## Privacy and limits
 

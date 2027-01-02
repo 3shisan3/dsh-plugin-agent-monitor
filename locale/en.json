@@ -1,6 +1,20 @@
 {
   "meta": {
     "title": "Agent Monitor",
-    "description": "Identify the backend on subagent rows and inspect available model and progress information."
+    "description": "Inspect execution details inline, or choose Delegation tree from the right sidebar (+) for this session’s hierarchy and progress. Read-only; status may be unknown without live signals."
+  },
+  "ui": {
+    "title": "Delegation tree",
+    "guide": "See subagents, backends and progress for this session",
+    "scope": "Current session",
+    "total": "Delegations",
+    "running": "Running",
+    "empty": "No delegations in this session",
+    "loading": "Loading delegations…",
+    "partial": "Some records are unavailable. Showing available data only.",
+    "progress": "Progress",
+    "model": "Requested model",
+    "backend": "Backend",
+    "elapsed": "Elapsed"
   }
 }
