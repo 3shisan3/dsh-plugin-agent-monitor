@@ -151,3 +151,38 @@ test('summary fallback, inactive timing and local terminal status', () => {
   assert.equal(rows[0].status,'done')
   assert.equal(api.elapsed(rows[0],9000),'00:01')
 })
+
+test('local estimates never use the parent total and suppress stale or blocked child data', () => {
+  const total = value => ({ summary: { groups: [{}], currency: 'USD', totalCost: value } })
+  const state = { projectionsBySession: {
+    root: ready([child('a')], {turnCost:total('900')}),
+    a: ready([], {turnCost:total('0.00000001')}),
+  }}
+  const read = () => api.costs(state,'root','a')
+  assert.deepEqual(read(), [{kind:'estimate',value:'USD 0.00000001',partial:false}])
+  assert.deepEqual(api.collect('root',state).rows[0].costs, read())
+  const v = state.projectionsBySession.a.values.turnCost.summary
+  Object.assign(v,{partial:true,currencyTotals:[{currency:'CNY',knownCost:'2'},{currency:'USD',knownCost:'1'}]})
+  assert.equal(api.costText(read(),api.describe({},'en').text),'API estimate Partial CNY 2 · API estimate Partial USD 1')
+  state.projectionsBySession.a.state = 'error'
+  assert.equal(read(), undefined)
+  delete state.projectionsBySession.a
+  assert.equal(read(), undefined)
+})
+test('external credits must match the catalog parent, provider and settlement state', () => {
+  const platformBilling = {provider:'codebuddy_intl',creditStatus:'partial',credits:'0',settled:false}
+  const state = {projectionsBySession:{
+    root: ready([child('a')],{turnCost:{children:{b:{platformBilling:{...platformBilling,credits:'900'}}}}}),
+    a: ready([child('b','external')],{subagentExecution:{owner:'a',rows:{b:{cli:'codebuddy_intl'}}}}),
+  }}
+  const read = () => api.costText(api.costs(state,'root','b'),api.describe({},'zh').text)
+  assert.equal(read(),'积分 未回传')
+  state.projectionsBySession.a.values.turnCost = {children:{b:{platformBilling}}}
+  assert.equal(read(),'积分 未回传')
+  platformBilling.credits = '1.23'
+  assert.equal(read(),'积分 部分已知 1.23')
+  Object.assign(platformBilling,{credits:'0',creditStatus:'known',settled:true})
+  assert.equal(read(),'积分 0')
+  platformBilling.provider = 'codebuddy'
+  assert.equal(read(),'积分 未回传')
+})
